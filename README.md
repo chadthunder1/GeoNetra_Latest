@@ -1,4 +1,4 @@
-# GeoNetra v7 — two-aircraft lab integration
+# GeoNetra  — two-aircraft lab integration
 Read V7.md for the recovery key, offline collection, sensor diagnostics and gas profile setup. All three features are covered there.
 
 Start with simulation. This package contains experimental source, no flight-proven binary or tuned flight-controller parameters. Use an isolated nonhazardous lab. Keep propellers removed for integration. Never rely on this system for mine entry or a safety decision.
