@@ -1,0 +1,125 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GeoNetra • Formation</title>
+<style>
+*{box-sizing:border-box}body{background:#0b1319;color:#e4f1f4;font:15px system-ui;margin:auto;padding:22px;max-width:1280px}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+h1{font-size:25px;letter-spacing:-1px;margin:0}small,h2,summary{font:600 12px monospace;letter-spacing:1px;color:#97b3bf;text-transform:uppercase}
+h2{margin:0 0 16px}b{color:#5fe8cf}strong{color:#ffd58c}button,input{background:#1a303b;color:inherit;border:1px solid #37505a;border-radius:7px;padding:12px;font-weight:bold}
+button{cursor:pointer}button:disabled{opacity:.38;cursor:default}#hold{background:#ffcd7c;color:#201e16}#auto{color:#63efd3}
+nav,article{border:1px solid #29404b;background:#121f28;border-radius:12px;padding:18px;min-width:0}nav{margin:20px 0 12px}
+.grid{display:grid;grid-template-columns:1.6fr 1fr;gap:12px}.stack{display:grid;gap:12px}canvas{width:100%;display:block;background:#09151d;border-radius:9px}pre{font:14px/1.65 monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}img{max-width:100%}#warn{color:#ffca7d;margin:10px 0}footer{color:#a7bfca;margin:18px 0}#code{width:165px}
+@media(max-width:790px){.grid{grid-template-columns:1fr}body{padding:10px}}
+</style>
+<header><h1><b>▰</b> GeoNetra <small> / Pair control</small></h1><strong id="state">CONNECTING</strong></header>
+<nav><div><small>Requested mode</small><h1 id="requested">—</h1></div>
+<div class="row"><input type="password" placeholder="Operator token" id="code" autocomplete="off">
+<button id="auto" disabled>▶ Autonomous</button><button id="hold">Ⅱ Manual · Hover both</button></div></nav>
+<div id="warn" role="status"></div>
+<div class="grid"><div class="stack"><article><div class="row"><h2>Local map / north up</h2><small>1 m grid • NED</small></div>
+<canvas id="map" width="760" height="500"></canvas>
+<pre id="distance"></pre><small>Teal · LiDAR &nbsp; Amber · Gas &nbsp; Grey · MEC points</small></article>
+<article><h2>Data recovery / FRAM</h2><pre id="recovery"></pre><button id="export">Export latest 512 · JSON</button></article>
+<article><h2>Wall nodes / A2</h2><div id="nodes">Waiting for reports</div></article>
+<article><h2>Edge analysis</h2><pre id="edge"></pre></article></div>
+<div class="stack"><article><h2>01 / LiDAR leader</h2><pre id="lidar"></pre></article>
+<article><h2>02 / Gas follower</h2><pre id="gas"></pre><strong id="mq"></strong><pre id="health"></pre></article>
+<article><h2>Leader / ESP32-CAM</h2><img id="cam" alt="Waiting for camera on 2.4 GHz"></article>
+<article><h2>Flight authority</h2>RC pilot controls arming, takeoff, mode override and landing. Hover requests a fixed target in Guided. Verify both aircraft below their role labels. Never infer motion from requested mode.</article></div></div>
+<footer>Research prototype • Gas channels are uncalibrated ADC readings. No mine entry assessment.</footer>
+<script>
+const el=id=>document.getElementById(id),put=(id,t)=>el(id).textContent=t,ctx=el('map').getContext('2d');
+let owner=false,last=0,err='',socket,cloud=[],connected=false;
+async function command(action){
+ if(action==='hold')owner=false;
+ try{
+  const r=await fetch('/formation/'+action,{method:'POST',headers:{'X-Operator':el('code').value},signal:AbortSignal.timeout(650)});
+  const data=await r.json();if(!r.ok)throw Error(data.detail);
+  if(action==='auto')owner=true;
+  err='';
+ }catch(e){owner=false;err=e.message;put('warn',err)}
+}
+el('hold').onclick=()=>command('hold');
+el('auto').onclick=()=>{if(confirm('Start or resume the surveyed straight segment for both aircraft?'))command('auto')};
+el("export").onclick=async()=>{
+ const r=await fetch('/api/recovered',{headers:{'X-Operator':el('code').value}});
+ if(!r.ok){err="Archive access denied";return}
+ const link=document.createElement('a');link.href=URL.createObjectURL(await r.blob());link.download="recovered.json";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+};
+function draw(s){
+ let p=s.formation, a=p.craft.lidar,b=p.craft.gas;
+ last=Date.now();connected=true;
+ put('state',p.sim?'SIMULATION • NO FLIGHT OUTPUT':p.live?'LIVE OUTPUT ENABLED':'MONITOR ONLY');
+ el('code').hidden=p.sim;el('hold').disabled=!p.sim&&!p.live;
+ el('auto').disabled=!(p.live||p.sim)||!!p.block||p.mode==='AUTO';
+ put('requested',p.mode);put('warn',err||p.block||p.reason);
+ if(p.mode!=='AUTO')owner=false;
+ for(let id of ['lidar','gas']){
+  let d=p.craft[id];put(id,!d||d.age>.45?'LINK STALE / STATE UNKNOWN':
+  (d.active?'TRACKING COMMAND':d.held?'HOLD TARGET SENT':'NO SETPOINT')+'  ·  FC mode '+d.mode+
+  '\nN '+d.x.toFixed(2)+'   E '+d.y.toFixed(2)+'   D '+d.z.toFixed(2)+' m\nAGL '+d.alt.toFixed(2)+' m   Speed '+d.speed.toFixed(2)+' m/s'+
+  '\n'+d.rssi+' dBm   Peer '+(d.peer?'online':'lost')+'   '+(d.ready?'Ready':'Inhibited')+
+  (id==='lidar'?'\nForward '+(d.front>0?d.front.toFixed(2)+' m':'unknown'):''));
+ }
+ const g=s.drones.gas,l=s.drones.lidar;
+ put('mq',g.gasAge<2?'MQ-4 '+g.gas.mq4_mv+' mV   /   MQ-7 '+g.gas.mq7_mv+' mV':'No fresh gas sample');
+ if(l.cam_online&&/^\d+\.\d+\.\d+\.\d+$/.test(l.cam.ip)){
+  const src='http://'+l.cam.ip+':81/stream';if(el('cam').src!==src)el('cam').src=src
+ }else el('cam').removeAttribute('src');
+ let quality=s.quality||{},q=quality.gas,scan=quality.scan,archive=s.recovery||{};
+ el('export').disabled=!archive.enabled;
+ put('recovery',(!archive.enabled?'Receiver disabled':archive.count+' stored   /   '+archive.rejected+' rejected')+
+  (archive.last?'\\nLast '+archive.last.node+' #'+archive.last.seq+' via '+archive.last.carrier:'')+
+  '\\nPending · LiDAR '+(a?.pending??'—')+'   Gas '+(b?.pending??'—')+'   Drops '+((a?.drops||0)+(b?.drops||0)));
+ let lines=[scan?'LiDAR '+scan.state+' · '+Math.round(scan.coverage*100)+'% coverage':'LiDAR stale'];
+ if(q){
+  lines.push(q.flags.join(' / ')||'Motion gate clear');
+  for(const [k,c] of Object.entries(q.channels)){
+   lines.push(k.toUpperCase()+' · '+c.signal+' · median '+c.median_mv+' mV');
+   lines.push(c.adjusted_mv==null?c.reason:'Experimental '+c.adjusted_mv+' mV at NED '+c.position_ned.join(', '));
+  }
+ }else lines.push('Gas diagnostics unavailable');
+ put('health',lines.join('\\n'));
+ let m=s.mec.analysis||{};
+ put('edge',s.mec.online?'MEC · '+s.mec.latency_ms+' ms   '+(m.cloud_points||0)+' points\n'+(m.findings||[]).slice(0,3).map(f=>f.text).join('\n'):'MEC offline · local view');
+ cloud=s.mec.online?(m.cloud||[]):s.local?.lidar?.cloud||cloud;
+ const root=el('nodes');let sig=JSON.stringify(s.nodes);if(root.dataset?.signature!==sig){if(root.dataset)root.dataset.signature=sig;root.replaceChildren();
+ for(const [id,n] of Object.entries(s.nodes)){
+  let v=n.a2||{},row=document.createElement('pre');
+  row.textContent=id+'  '+(!n.online?'Offline':v.anchor?n.chain+' m':'Position withheld')+'  •  FRAM '+(!v.fram?'fault':v.post===0?'frozen':'recording')+'  •  '+(v.eco?'Eco':'Normal')+'\nTrip '+v.trip+'   Vent '+(['unknown','normal','suspect','restricted','uncertain','running'][v.vent]||'—')+'   '+v.vin_mV+' mV';
+  if(n.online&&n.diagnostics?.length)row.textContent+='\\n'+n.diagnostics.join(' · ');
+  root.append(row);
+  if(n.online){
+   let btn=document.createElement('button');btn.textContent='Test inlet · '+id;
+   btn.onclick=async()=>{let r=await fetch('/api/cmd/'+encodeURIComponent(id)+'/VENTTEST',{method:'POST',headers:{'X-Operator':el('code').value}});err=r.ok?'Inspection requested · check vent result':'Node command refused'};
+   root.append(btn);
+  }
+ }
+ if(!root.children.length)root.textContent='Waiting for A2 reports';}
+ ctx.clearRect(0,0,760,500);
+ put('distance','Position unavailable');
+ if(!a||a.age>.45)return;
+ const X=y=>380+(y-a.y)*50,Y=x=>220-(x-a.x)*50;
+ ctx.fillStyle='#19333e';
+ for(let i=-10;i<=10;i++){ctx.fillRect(X(Math.floor(a.y)+i),0,1,500);ctx.fillRect(0,Y(Math.floor(a.x)+i),760,1)}
+ ctx.fillStyle='#506775';for(let [x,y] of cloud)ctx.fillRect(X(y),Y(x),2,2);
+ if(l.scanAge<1){
+ let d=atob(l.scan.d);ctx.fillStyle='#60e4d1';
+ for(let i=0;i<360;i++){let r=d.charCodeAt(i)*.032;if(r>=8.16)continue;
+ let t=(i+a.yaw)*Math.PI/180;ctx.fillRect(X(a.y+r*Math.sin(t)),Y(a.x+r*Math.cos(t)),4,4)}
+ }
+ for(let d of [a,b])if(d&&d.age<.45){
+ ctx.fillStyle=d===a?'#60e4d1':'#ffca7d';ctx.beginPath();ctx.arc(X(d.y),Y(d.x),9,0,2*Math.PI);ctx.fill();
+ ctx.font='bold 16px monospace';ctx.fillText(d.id.toUpperCase(),X(d.y)+16,Y(d.x)+5)}
+ if(b&&b.age<.45)put('distance','Separation '+Math.hypot(a.x-b.x,a.y-b.y).toFixed(2)+' m   /   Nominal 2 m');
+}
+function connect(){
+ socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+ socket.onmessage=e=>draw(JSON.parse(e.data));
+ socket.onclose=()=>{connected=false;owner=false;setTimeout(connect,1000)}
+}
+setInterval(()=>{
+ if(!connected||Date.now()-last>650){owner=false;put('state','DISCONNECTED • USE RC');put('requested','UNKNOWN');el('auto').disabled=true;ctx.clearRect(0,0,760,500);for(const i of ['gas','lidar','distance','mq','health','recovery'])put(i,'Stale');return}
+ if(owner&&!document.hidden)command('keep');
+},250);
+connect();
+</script></html>

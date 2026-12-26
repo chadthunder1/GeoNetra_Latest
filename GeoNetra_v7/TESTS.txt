@@ -1,0 +1,12 @@
+V7 host checks only. No embedded build or physical validation.
+PASS: A2 FRAM to authenticated frame, C5 queue dedup, CRC, SQLite replay, UDP ACK
+PASS: disturbance rejection, lag alignment, offset, heater validity, flatline, noise and ordering
+[udp] node N1 at 127.0.0.1 (chainage 8 m, None)
+PASS: path, hover, loss gates, packet checks, node invalidation, MEC registration and raw gas
+PASS: two signed loopback companions, hold / auto / hold
+PASS: gas setpoint latch, bounds, timeout and RC override logic
+PASS: lidar setpoint latch, bounds, timeout and RC override logic
+Host assertions and JSON checks passed
+PASS: simulated dashboard render logic
+Checking formation endpoints
+PASS: HTTP Auto, Hover and dashboard timeout

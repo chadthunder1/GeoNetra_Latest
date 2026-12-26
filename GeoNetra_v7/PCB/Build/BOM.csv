@@ -1,0 +1,50 @@
+Reference,Quantity,Part,Package or connection
+C1,1,100nF X7R 10V or higher,C_0603_1608Metric
+C2,1,1uF X7R 10V or higher,C_0603_1608Metric
+C3,1,10uF X7R 10V or higher,C_0805_2012Metric
+C4,1,10uF X7R 10V or higher,C_0805_2012Metric
+C5,1,100nF X7R 10V or higher,C_0603_1608Metric
+C6,1,100nF X7R 10V or higher,C_0603_1608Metric
+C7,1,100nF X7R 10V or higher,C_0603_1608Metric
+C8,1,100nF X7R 10V or higher,C_0603_1608Metric
+C9,1,10uF X7R 10V or higher,C_0805_2012Metric
+J1,1,JST B2B-PH-K,JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical
+J2,1,3 pin male header 2.54 mm,PinHeader_1x03_P2.54mm_Vertical
+J3,1,JST B3B-PH-K,JST_PH_B3B-PH-K_1x03_P2.00mm_Vertical
+J4,1,JST B3B-PH-K,JST_PH_B3B-PH-K_1x03_P2.00mm_Vertical
+J5,1,JST B4B-PH-K,JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical
+J6,1,JST B4B-PH-K,JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical
+J7,1,JST B4B-PH-K,JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical
+J8,1,JST B4B-PH-K,JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical
+J9,1,JST B2B-PH-K,JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical
+R1,1,10k 1%,R_0603_1608Metric
+R10,1,10k 1%,R_0603_1608Metric
+R11,1,4.7k 1%,R_0603_1608Metric
+R12,1,4.7k 1%,R_0603_1608Metric
+R13,1,4.7k 1%,R_0603_1608Metric
+R14,1,15k 1%,R_0603_1608Metric
+R15,1,10k 1%,R_0603_1608Metric
+R2,1,10k 1%,R_0603_1608Metric
+R3,1,10k 1%,R_0603_1608Metric
+R4,1,10k 1%,R_0603_1608Metric
+R5,1,10k 1%,R_0603_1608Metric
+R6,1,10k 1%,R_0603_1608Metric
+R7,1,15k 1%,R_0603_1608Metric
+R8,1,10k 1%,R_0603_1608Metric
+R9,1,15k 1%,R_0603_1608Metric
+SW1,1,C&K KMR2 normally open,SW_Push_1P1T_NO_CK_KMR2
+SW2,1,C&K KMR2 normally open,SW_Push_1P1T_NO_CK_KMR2
+U1,1,ESP32-C5-WROOM-1 (PCB antenna),ESP32-C5-WROOM-1
+U2,1,Winbond W25Q64JVSSIQ,SOIC-8_5.3x5.3mm_P1.27mm
+U3,1,Traco TSR 1-2433,Converter_DCDC_TRACO_TSR-1_THT
+J3 remote,1,DFRobot SEN0565,CH4
+J4 remote,1,DFRobot SEN0564,CO
+Sensor leads,2,JST PHR-3 with crimped wires,wire to module by label
+Power lead,1,JST PHR-2 with crimped wires,regulated 5 V
+J5 remote,1,MB85RC256V FRAM,0x50 WP low
+J6 remote,1,LIS3DH,0x19
+J7 remote,1,SDP810-500Pa,0x25 inlet
+J8 remote,1,SDP811-500Pa,0x26 reference
+J9 remote,1,Retained NC trip contact or breakaway loop,dry contact
+I2C cable,4,JST PHR-4 with crimped wires,3V3 GND SDA SCL
+Latch cable,1,JST PHR-2 with crimped wires,TRIP GND

@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+firmware_build/
+*.sqlite3
+hover.json
+.env
+*-backups/
+*.kicad_prl
+fp-info-cache
